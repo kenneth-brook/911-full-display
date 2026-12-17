@@ -1,0 +1,11 @@
+# ENS development rules
+- Preserve Event Forge's drop-in PHP, vanilla JS and CSS approach.
+- Existing Node backend and global counters remain authoritative and unchanged.
+- No build pipeline or database required for the display frame.
+- Keep CSS scoped to .ens-display; avoid global selectors and inline event handlers.
+- Never commit credentials, restricted CAD fields or private incident records.
+- Mapbox coordinates are longitude, latitude.
+- Separate global counters from display filters.
+- Never present unavailable data as zero incidents or a live successful feed.
+- Register new layers and tools independently. Document API contracts before integrating live data.
+- Maintain accessibility and mobile layout; validate before deployment.
