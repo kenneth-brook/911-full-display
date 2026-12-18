@@ -28,6 +28,11 @@ if ($invalidToken) {
 ens_render_display([
     'asset_base' => $ensPreviewAssetBase ?? '../ens',
     'mapbox_token' => $token,
+    'center' => $local['center'] ?? [-85.239854,35.088743],
+    'zoom' => $local['zoom'] ?? 11,
+    'county_code' => $local['county_code'] ?? 'TNC065',
+    'timezone' => $local['timezone'] ?? 'America/New_York',
+    'evacuation_url' => $local['evacuation_url'] ?? null,
 ]);
 ?>
 </body>

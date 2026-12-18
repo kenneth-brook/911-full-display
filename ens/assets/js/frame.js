@@ -1,3 +1,4 @@
+import { registerBuiltInViews } from './views/register.js';
 import { ViewManager } from './core/view-manager.js';
 import { renderViewContent } from './core/view-content.js';
 const MAPBOX_VERSION = '3.9.0';
@@ -221,6 +222,7 @@ class EnsDisplay {
 for (const root of document.querySelectorAll('.ens-display[data-config]')) {
   if (!root.ensDisplay) {
     root.ensDisplay = new EnsDisplay(root);
+    registerBuiltInViews(root.ensDisplay);
     root.ensDisplay.emit('ready', {display:root.ensDisplay});
     void root.ensDisplay.selectView(root.ensDisplay.config.initialView);
   }

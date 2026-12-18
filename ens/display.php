@@ -32,6 +32,10 @@ function ens_render_display(array $options = []): void
         'style' => $options['map_style'] ?? 'mapbox://styles/mapbox/outdoors-v12',
         'views' => $views,
         'initialView' => $initialView,
+        'incidentUrl' => $base . '/api/incidents.php',
+        'countyCode' => $options['county_code'] ?? 'TNC065',
+        'timeZone' => $options['timezone'] ?? 'America/New_York',
+        'evacuationUrl' => $options['evacuation_url'] ?? ($base . '/data/routs2.geojson'),
     ];
     $e = static function ($value): string {
         return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

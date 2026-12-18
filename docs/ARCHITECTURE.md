@@ -6,7 +6,7 @@ The host includes `ens/display.php` and calls `ens_render_display(options)`. It 
 
 Every primary toolbar button selects a view; they are not independent overlay switches. There are 13 primary views and a Road Temperatures subview under Road Closures. The Road Closures label opens the closure view, and its adjacent arrow opens an ordinary keyboard-accessible submenu. Selecting a subview highlights its parent.
 
-`ens/includes/views.php` is the catalog for navigation, labels, icons, and default content. `ens/assets/js/core/view-content.js` renders the basic shell for each selection. Active Incidents and Road Closures use a record table; Road Temperatures has dedicated Road, Graph and List modes with empty station map, graph and readings containers; remaining views have explicit disconnected data notices pending their specifications. The status filter belongs to Active Incidents alone and stays disabled until its adapter enables it.
+`ens/includes/views.php` is the catalog for navigation, labels, icons, and default content. `ens/assets/js/core/view-content.js` renders the basic shell for each selection. Active Incidents and Road Closures use a provider-backed record table; Road Temperatures has dedicated Road, Graph and List modes with empty station map, graph and readings containers; remaining views have explicit disconnected data notices pending their specifications. The status filter belongs to Active Incidents alone and stays disabled until its adapter retrieves data. Built-in adapters are registered before ens:ready, allowing hosts to replace them.
 
 ## View lifecycle
 
@@ -38,6 +38,6 @@ The display exposes `registerView`, `selectView`, `registerTool` (global tools),
 
 ## Integration boundary
 
-Mapbox is optional in preview. No token, load error, or unavailable data is surfaced honestly. No live data adapters, credentials, live endpoints, agency logos or fabricated incident rows are included. Secondary station map and chart are layout slots, not connected integrations. The production API contract and data freshness policies remain to be verified. The host may style the frame through --ens-* variables.
+Mapbox is optional in preview. No token, load error, or unavailable data is surfaced honestly. The built-in providers are based on the original public site JavaScript. No credentials or fabricated incident rows are included. The public-only CAD gateway forwards no arbitrary URLs or query parameters, filters PERBURN, allows only fields formerly consumed by the display, and requires explicit operator enablement; the backend remains responsible for approved public visibility. Retrieval timestamps are not source update timestamps. Browser session provider caching avoids duplicate incident requests when switching views; polling stops on abort. NWS uses county-zone alert and point forecast endpoints; null-geometry alerts remain visible in the list. RainViewer raster, Windy external embed and configured route file are independent view adapters. Secondary station map and chart remain layout slots. Provider permissions, public visibility policies, PHP runtime, map rendering and live feed availability still require staging verification. The host may style the frame through --ens-* variables.
 
-Run lifecycle tests with Node 22+ using `node --test tests/view-manager.test.mjs`. Node is for development tests only, not a new runtime dependency.
+Run lifecycle tests with Node 22+ using `node --test tests/*.test.mjs`. Node is for development tests only, not a new runtime dependency.
