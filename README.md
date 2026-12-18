@@ -1,6 +1,6 @@
 # 911 Full Display
 
-Version 0.1.0-frame. Portable PHP / vanilla JavaScript display for 911 ENS, inspired by Event Forge. The existing Node backend and site-wide counters are not replaced.
+Version 0.1.1-views. Portable PHP / vanilla JavaScript display for 911 ENS, inspired by Event Forge. The existing Node backend and site-wide counters are not replaced.
 
 ## Try the frame
 
@@ -19,6 +19,7 @@ ens_render_display([
     'center' => [-85.239854, 35.088743],
     'zoom' => 11,
     'title' => 'Active Incidents',
+    'initial_view' => 'active-incidents',
 ]);
 ?>
 ```
@@ -27,6 +28,10 @@ Use only a URL-restricted public Mapbox token; never supply a secret token. Over
 
 ## Status
 
-Frame only: responsive layer toolbar, tool drawers, detail drawer, status filters, incident table scaffold, Mapbox initialization/reset/fullscreen. All data-driven controls are marked unavailable until adapters are registered. No changes to Node, production website, or counters. No live API credentials included.
+Frame only: all 13 primary view buttons plus nested Road Temperatures, a shared Mapbox instance, view lifecycle manager, tool/detail drawers, dynamic heading and content panel, status filter scaffold, incident/closure table shells, and Road Temperatures map/chart/readings shells with Road/Graph/List switching. Other views show explicit disconnected data notices. No live providers are implemented. No changes to Node, production website, or counters. No live API credentials included.
 
 See docs/ARCHITECTURE.md for integration hooks.
+
+## Development checks
+
+Run `node --test tests/view-manager.test.mjs` (Node 22+; no npm dependencies). PHP/browser and live Mapbox validation are still required before production deployment.

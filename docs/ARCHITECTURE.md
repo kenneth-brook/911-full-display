@@ -1,14 +1,43 @@
 # Display architecture
 
-The host includes ens/display.php and calls ens_render_display(options). It emits scoped markup and shared CSS/ES module assets once per page. Each instance has its own map, controls and event bus. Existing counters remain in the host header.
+The host includes `ens/display.php` and calls `ens_render_display(options)`. It emits scoped markup and shared CSS/ES module assets once per page. Each display instance owns a persistent main Mapbox map, view manager, tool and detail drawers, and content panel. Existing counters remain in the host header; the Node backend is unchanged.
 
-Frame.js initializes the shell and map. Layers and tool adapters may be registered by listening to the bubbling ens:ready event on document (register listener before DOMContentLoaded), or via root.ensDisplay after initialization. Public methods:
-- registerLayer(id, { setVisible(visible) }): synchronous or async toggle; button enables once registered.
-- registerTool(id, handler): called with panel element and display instance; handler owns contents.
-- showDetail(title, fields): fields array of [label, value]; text-only rendering.
-- setStatus(message): public status notice.
-- map: Mapbox map instance when configured; mapReady: promise resolving to map or null.
-- root: frame root element.
-- Root emits ens:filter with detail.status when a status button changes. The frame does not fetch, filter or invent incident records.
+## Navigation vs layers
 
-Mapbox is optional in preview. No token, load error, or unavailable data is surfaced honestly. The production API contract and data freshness policies must be verified next. The frame contains no credentials, live endpoints, agency logos, or fake CAD rows. The host may style the frame through --ens-* variables.
+Every primary toolbar button selects a view; they are not independent overlay switches. There are 13 primary views and a Road Temperatures subview under Road Closures. The Road Closures label opens the closure view, and its adjacent arrow opens an ordinary keyboard-accessible submenu. Selecting a subview highlights its parent.
+
+`ens/includes/views.php` is the catalog for navigation, labels, icons, and default content. `ens/assets/js/core/view-content.js` renders the basic shell for each selection. Active Incidents and Road Closures use a record table; Road Temperatures has dedicated Road, Graph and List modes with empty station map, graph and readings containers; remaining views have explicit disconnected data notices pending their specifications. The status filter belongs to Active Incidents alone and stays disabled until its adapter enables it.
+
+## View lifecycle
+
+`frame.js` creates the main map once, then uses `core/view-manager.js` to switch views. Each switch aborts the previous view signal, waits for its deactivation, then renders the incoming view and calls its adapter. Rapid navigation skips intermediate queued requests. Cleanup errors block the transition; activation errors are reported. Tool and detail drawers close on switching, and view-scoped tool handlers and filters reset. The host header and counters are not affected.
+
+Register adapters through the bubbling `ens:ready` event (attach the listener before the frame initializes); or through the initialized `root.ensDisplay`. The event fires before the initial view is selected. For an adapter registered later, call `selectView(id, {force: true})` to activate it if it is the current view.
+
+```js
+document.addEventListener('ens:ready', ({detail: {display}}) => {
+  display.registerView('road-closures', {
+    async activate(context) {
+      const map = await context.mapReady;
+      if (context.signal.aborted) return;
+      // Register owned sources, layers, listeners and data here.
+      // Pass context.signal to fetch and check it after awaits.
+    },
+    async deactivate(context) {
+      // Remove owned layers BEFORE sources, detach listeners, clear timers.
+      // Make cleanup safe after a partially completed activation or retry.
+      // Never remove the shared map or another view's resources.
+    }
+  });
+});
+```
+
+The context includes `id`, `definition`, `signal`, `content` (the selected view's panel), `root`, and `mapReady` (resolves to the shared map or null). The guarded methods `setStatus(message)`, `showDetail(title, fields)`, `enableStatusFilter()`, and `registerTool(id, handler)` ignore aborted views. Detail fields are arrays of [label, value], rendered as text. Use the signal to stop any direct DOM or Mapbox writes after switching; async activation must settle when aborted. All view-specific data and resources belong to its adapter; shared map camera can be configured on activation, and reset restores the installation defaults.
+
+The display exposes `registerView`, `selectView`, `registerTool` (global tools), `showDetail`, `setStatus`, `map`, and `mapReady`. It emits `ens:ready`, `ens:map-ready`, `ens:view-change`, and `ens:filter` (detail.view and detail.status). The former toolbar-oriented registerLayer API has been replaced by view-specific adapter ownership; overlays are now implemented within the selected view.
+
+## Integration boundary
+
+Mapbox is optional in preview. No token, load error, or unavailable data is surfaced honestly. No live data adapters, credentials, live endpoints, agency logos or fabricated incident rows are included. Secondary station map and chart are layout slots, not connected integrations. The production API contract and data freshness policies remain to be verified. The host may style the frame through --ens-* variables.
+
+Run lifecycle tests with Node 22+ using `node --test tests/view-manager.test.mjs`. Node is for development tests only, not a new runtime dependency.

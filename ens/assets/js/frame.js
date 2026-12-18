@@ -1,3 +1,5 @@
+import { ViewManager } from './core/view-manager.js';
+import { renderViewContent } from './core/view-content.js';
 const MAPBOX_VERSION = '3.9.0';
 let mapboxLoading;
 function loadMapbox() {
@@ -19,12 +21,20 @@ class EnsDisplay {
   constructor(root) {
     this.root = root;
     this.config = JSON.parse(root.dataset.config);
-    this.layers = new Map();
+    this.viewTools = new Map();
     this.tools = new Map();
     this.map = null;
     this.activeTool = null;
     this.bind();
     this.mapReady = this.initMap();
+    this.views = new ViewManager(this.config.views, {
+      render: (id, definition, signal) => this.renderView(id, definition, signal),
+      changed: (id, definition) => this.emit('view-change', {id, definition}),
+      failed: (id, error) => {
+        this.setStatus('View unavailable. Unable to complete view transition.');
+        console.error('ENS view:', id, error);
+      }
+    });
   }
   find(selector) { return this.root.querySelector(selector); }
   setStatus(message) { this.find('[data-feed-status]').textContent = message; }
@@ -73,7 +83,15 @@ class EnsDisplay {
     this.root.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button || !this.root.contains(button)) return;
-      if (button.dataset.layer) void this.toggleLayer(button);
+      if (button.dataset.menuToggle) {
+        this.toggleMenu(button);
+        return;
+      }
+      this.closeMenus();
+      if (button.dataset.view || button.dataset.subview) {
+        void this.selectView(button.dataset.view || button.dataset.subview);
+        return;
+      }
       if (button.dataset.tool) this.openTool(button);
       if (button.hasAttribute('data-close-tool')) this.closeTool(true);
       if (button.hasAttribute('data-close-detail')) this.closeDetail();
@@ -82,37 +100,63 @@ class EnsDisplay {
       }
     });
     this.root.addEventListener('change', event => {
-      if (event.target.matches('[data-status-filter]')) this.emit('filter', {status:event.target.value});
+      if (event.target.matches('[data-status-filter]') && !this.find('[data-status-filters]').disabled) {
+        this.emit('filter', {view: this.views.current?.id, status:event.target.value});
+      }
     });
     this.root.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { this.closeTool(true); this.closeDetail(); }
+      if (event.key === 'Escape') { this.closeMenus(true); this.closeTool(true); this.closeDetail(); }
     });
   }
-  registerLayer(id, adapter) {
-    const button = Array.from(this.root.querySelectorAll('[data-layer]')).find(b => b.dataset.layer === id);
-    if (!button || typeof adapter?.setVisible !== 'function') throw new Error('Invalid layer adapter: ' + id);
-    this.layers.set(id, adapter);
-    button.removeAttribute('aria-disabled');
-    button.removeAttribute('title');
+  registerView(id, adapter) { this.views.register(id, adapter); }
+  selectView(id, options) { return this.views.select(id, options); }
+  toggleMenu(button) {
+    const wasOpen = button.getAttribute('aria-expanded') === 'true';
+    this.closeMenus();
+    if (wasOpen) return;
+    const panel = this.find('[data-view-menu="' + button.dataset.menuToggle + '"]');
+    panel.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
   }
-  async toggleLayer(button) {
-    const id = button.dataset.layer;
-    const adapter = this.layers.get(id);
-    if (!adapter) {
-      this.showDetail(button.textContent.trim(), [['Availability','Data source not connected.']]);
-      return;
+  closeMenus(restoreFocus = false) {
+    for (const button of this.root.querySelectorAll('[data-menu-toggle]')) {
+      const wasOpen = button.getAttribute('aria-expanded') === 'true';
+      button.setAttribute('aria-expanded', 'false');
+      this.find('[data-view-menu="' + button.dataset.menuToggle + '"]').hidden = true;
+      if (wasOpen && restoreFocus) button.focus();
     }
-    if (button.disabled) return;
-    const visible = button.getAttribute('aria-pressed') !== 'true';
-    button.disabled = true;
-    try {
-      await adapter.setVisible(visible);
-      button.setAttribute('aria-pressed', String(visible));
-      this.emit('layer-change', {id, visible});
-    } catch (error) {
-      this.showDetail(id, [['Availability','Layer update failed.']]);
-      console.error('ENS layer:', error);
-    } finally { button.disabled = false; }
+  }
+  renderView(id, definition, signal) {
+    this.closeMenus();
+    this.closeTool();
+    this.closeDetail();
+    this.viewTools = new Map();
+    this.root.dataset.activeView = id;
+    this.find('[data-view-title]').textContent = definition.label;
+    const icon = this.find('[data-view-icon]');
+    icon.textContent = definition.icon;
+    icon.style.setProperty('--ens-icon', definition.color);
+    const content = this.find('[data-view-content]');
+    renderViewContent(content, definition);
+    for (const button of this.root.querySelectorAll('[data-view]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.view === (definition.parent || id)));
+    }
+    for (const button of this.root.querySelectorAll('[data-subview]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.subview === id));
+    }
+    const filters = this.find('[data-status-filters]');
+    filters.hidden = !definition.statusFilter;
+    filters.disabled = true;
+    for (const input of filters.querySelectorAll('input')) input.checked = input.value === 'all';
+    this.setStatus(definition.label + ': data source not connected.');
+    const active = () => !signal.aborted;
+    return {
+      id, definition, signal, content, root: this.root, mapReady: this.mapReady,
+      setStatus: message => { if (active()) this.setStatus(message); },
+      showDetail: (title, fields) => { if (active()) this.showDetail(title, fields); },
+      enableStatusFilter: () => { if (active() && definition.statusFilter) filters.disabled = false; },
+      registerTool: (key, handler) => { if (active()) this.viewTools.set(key, handler); }
+    };
   }
   registerTool(id, handler) {
     if (typeof handler !== 'function') throw new Error('Invalid tool adapter');
@@ -129,7 +173,7 @@ class EnsDisplay {
     this.find('[data-tool-title]').textContent = button.lastElementChild.textContent;
     content.replaceChildren();
     panel.hidden = false;
-    const handler = this.tools.get(id);
+    const handler = this.viewTools.get(id) || this.tools.get(id);
     if (handler) { handler(content, this); return; }
     const message = document.createElement('p');
     message.textContent = 'This tool is not connected yet.';
@@ -178,5 +222,6 @@ for (const root of document.querySelectorAll('.ens-display[data-config]')) {
   if (!root.ensDisplay) {
     root.ensDisplay = new EnsDisplay(root);
     root.ensDisplay.emit('ready', {display:root.ensDisplay});
+    void root.ensDisplay.selectView(root.ensDisplay.config.initialView);
   }
 }

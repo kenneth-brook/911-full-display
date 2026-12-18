@@ -7,5 +7,6 @@
 - Mapbox coordinates are longitude, latitude.
 - Separate global counters from display filters.
 - Never present unavailable data as zero incidents or a live successful feed.
-- Register new layers and tools independently. Document API contracts before integrating live data.
+- Toolbar buttons select independent views; view adapters own map layers, tools and data. Reuse the main Mapbox instance.
+- Abort outgoing view work and clean up its resources before activating another view. Document API contracts before integrating live data.
 - Maintain accessibility and mobile layout; validate before deployment.

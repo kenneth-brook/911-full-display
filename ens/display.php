@@ -12,17 +12,25 @@ function ens_render_display(array $options = []): void
     if ($token !== '' && strpos($token, 'pk.') !== 0) {
         throw new InvalidArgumentException('ENS requires a public Mapbox token.');
     }
+    $views = require __DIR__ . '/includes/views.php';
+    $views['active-incidents']['label'] = $title;
+    $initialView = (string)($options['initial_view'] ?? 'active-incidents');
+    if (!isset($views[$initialView])) {
+        throw new InvalidArgumentException('Unknown ENS initial view.');
+    }
     $config = [
         'token' => $token,
         'center' => $options['center'] ?? [-85.239854, 35.088743],
         'zoom' => $options['zoom'] ?? 11,
         'style' => $options['map_style'] ?? 'mapbox://styles/mapbox/outdoors-v12',
+        'views' => $views,
+        'initialView' => $initialView,
     ];
     $e = static function ($value): string {
         return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     };
     $id = 'ens-display-' . (++$instance);
-    $layers = require __DIR__ . '/includes/layers.php';
+    $primaryViews = array_filter($views, static function (array $view): bool { return !isset($view['parent']); });
     $tools = [
         'summary' => ['Summary', '▤'],
         'filters' => ['Filter Results', '☷'],
@@ -40,19 +48,31 @@ function ens_render_display(array $options = []): void
     ?>
     <section class="ens-display" id="<?= $e($id) ?>" aria-label="Emergency information display"
              data-config="<?= $e(json_encode($config, JSON_THROW_ON_ERROR)) ?>">
-        <div class="ens-toolbar" aria-label="Map layers">
-            <?php foreach (array_chunk($layers, 7, true) as $group): ?>
+        <nav class="ens-toolbar" aria-label="Emergency information views">
+            <?php foreach (array_chunk($primaryViews, 7, true) as $group): ?>
                 <div class="ens-layer-row">
-                    <?php foreach ($group as $key => [$label, $icon, $color]): ?>
-                        <button type="button" class="ens-layer" data-layer="<?= $e($key) ?>"
-                                aria-pressed="false" aria-disabled="true" title="Data source not connected">
-                            <span class="ens-layer-icon" style="--ens-icon:<?= $e($color) ?>" aria-hidden="true"><?= $e($icon) ?></span>
-                            <span><?= $e($label) ?></span>
-                        </button>
+                    <?php foreach ($group as $key => $view): ?>
+                        <div class="ens-view-option">
+                            <button type="button" class="ens-layer" data-view="<?= $e($key) ?>"
+                                    aria-pressed="<?= ($initialView === $key || ($views[$initialView]['parent'] ?? null) === $key) ? 'true' : 'false' ?>">
+                                <span class="ens-layer-icon" style="--ens-icon:<?= $e($view['color']) ?>" aria-hidden="true"><?= $e($view['icon']) ?></span>
+                                <span><?= $e($view['label']) ?></span>
+                            </button>
+                            <?php if (isset($view['children'])): ?>
+                                <button type="button" class="ens-subview-toggle" data-menu-toggle="<?= $e($key) ?>"
+                                        aria-label="<?= $e($view['label']) ?> options" aria-expanded="false"
+                                        aria-controls="<?= $e($id . '-' . $key . '-menu') ?>">▾</button>
+                                <div class="ens-subview-menu" data-view-menu="<?= $e($key) ?>" id="<?= $e($id . '-' . $key . '-menu') ?>" hidden>
+                                    <?php foreach ($view['children'] as $child => $label): ?>
+                                        <button type="button" data-subview="<?= $e($child) ?>" aria-pressed="<?= $initialView === $child ? 'true' : 'false' ?>"><?= $e($label) ?></button>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
                     <?php endforeach; ?>
                 </div>
             <?php endforeach; ?>
-        </div>
+        </nav>
         <div class="ens-stage">
             <nav class="ens-rail" aria-label="Display tools">
                 <?php foreach ($tools as $key => [$label, $icon]): ?>
@@ -80,22 +100,18 @@ function ens_render_display(array $options = []): void
             </div>
         </div>
         <div class="ens-list-header">
-            <h2><?= $e($title) ?></h2>
-            <fieldset class="ens-status-filters">
+            <h2 data-view-heading><span data-view-icon aria-hidden="true" style="--ens-icon:<?= $e($views[$initialView]['color']) ?>"><?= $e($views[$initialView]['icon']) ?></span> <span data-view-title><?= $e($views[$initialView]['label']) ?></span></h2>
+            <fieldset class="ens-status-filters" data-status-filters hidden disabled>
                 <legend>Click to Filter by Status:</legend>
                 <?php foreach (['all'=>'All Status','Reported'=>'R = Reported','Enroute'=>'E = Enroute','On Scene'=>'OS = On Scene','Transporting'=>'T = Transporting','At Hospital'=>'H = At Hospital'] as $value => $label): ?>
                     <label><input type="radio" name="<?= $e($id) ?>-status" value="<?= $e($value) ?>" data-status-filter <?= $value === 'all' ? 'checked' : '' ?>> <?= $e($label) ?></label>
                 <?php endforeach; ?>
             </fieldset>
         </div>
-        <div class="ens-feed-status" role="status" data-feed-status>Incident data source not connected.</div>
-        <div class="ens-table-wrap" tabindex="0" role="region" aria-label="Incident list">
-            <table class="ens-table">
-                <thead><tr><?php foreach (['Type','Status','Master Incident','Time Created','Agency','Event','Location','Area'] as $label): ?>
-                    <th scope="col"><?= $e($label) ?></th>
-                <?php endforeach; ?></tr></thead>
-                <tbody data-incidents><tr><td colspan="8">Waiting for incident integration.</td></tr></tbody>
-            </table>
+        <div class="ens-feed-status" role="status" data-feed-status>Data source not connected.</div>
+        <div class="ens-content-panel" data-view-content aria-label="View content">
+            <p>Initializing view…</p>
+            <noscript>JavaScript is required to load this display.</noscript>
         </div>
     </section>
     <?php
