@@ -1,10 +1,12 @@
 # 911 Full Display
 
-Version 0.1.1-views. Portable PHP / vanilla JavaScript display for 911 ENS, inspired by Event Forge. The existing Node backend and site-wide counters are not replaced.
+Version 0.1.2-preview. Portable PHP / vanilla JavaScript display for 911 ENS, inspired by Event Forge. The existing Node backend and site-wide counters are not replaced.
 
 ## Try the frame
 
-Run `php -S localhost:8000` at the repository root and open http://localhost:8000/examples/preview.php. No database, npm or build process is required. Without a Mapbox token the frame explicitly shows a map configuration notice; no incident data is fabricated.
+Run `php -S localhost:8000` at the repository root and open http://localhost:8000/index.php. On a staging server, upload the repository and open its `index.php` URL (for example `/911-full-display/index.php`). The standalone entry and `examples/preview.php` resolve assets relative to their own locations, including when installed under a subdirectory. A direct request to `ens/display.php` redirects to the standalone entry; when included in a host page it only defines the rendering function.
+
+No database, npm or build process is required. For the standalone preview, use `ENS_MAPBOX_PUBLIC_TOKEN` or copy `ens/config/local.example.php` to `ens/config/local.php` and set its `mapbox_token` to your URL-restricted public token. Local configuration is Git-ignored. Without a token the frame explicitly shows a map configuration notice; no incident data is fabricated.
 
 ## Embed in a website
 

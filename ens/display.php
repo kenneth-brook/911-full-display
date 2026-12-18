@@ -1,6 +1,13 @@
 <?php
 declare(strict_types=1);
 
+// A direct web request is a preview request; included use remains render-only.
+if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) &&
+    realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {
+    header('Location: ../index.php', true, 302);
+    exit;
+}
+
 /** Render an independent ENS display. Include this file without rendering assets. */
 function ens_render_display(array $options = []): void
 {
