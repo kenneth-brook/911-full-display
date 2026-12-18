@@ -11,5 +11,5 @@ export function registerBuiltInViews(display) {
   for (const id of ['weather','tornadoes','flooding'])display.registerView(id,weatherView(nws,cfg.timeZone));
   display.registerView('precipitation',precipitationView(cfg.timeZone));
   display.registerView('wind',windView(cfg.center));
-  display.registerView('evacuation-routes',evacuationView(cfg.evacuationUrl,cfg.center,cfg.zoom));
+  display.registerView('evacuation-routes',evacuationView(cfg.evacuationUrl));
 }

@@ -115,3 +115,9 @@
 .ens-display .ens-data-warning { color:#8a3600; font-weight:bold; }
 .ens-display .ens-wind-frame { width:100%; height:clamp(350px,55vh,650px); border:0; display:block; background:white; }
 .ens-display .ens-drawer dd { white-space:pre-wrap; }
+
+.ens-display .ens-county-notice {
+  position:absolute; top:10px; left:10px; z-index:2;
+  max-width:calc(100% - 90px); background:#fff; color:#333; border:1px solid #9a9a9a;
+  border-radius:4px; padding:7px 10px; font-size:13px; pointer-events:none;
+}

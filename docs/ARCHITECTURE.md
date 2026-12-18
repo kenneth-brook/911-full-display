@@ -2,6 +2,10 @@
 
 The host includes `ens/display.php` and calls `ens_render_display(options)`. It emits scoped markup and shared CSS/ES module assets once per page. Each display instance owns a persistent main Mapbox map, view manager, tool and detail drawers, and content panel. Existing counters remain in the host header; the Node backend is unchanged.
 
+## Persistent county boundary
+
+`core/county-boundary.js` owns and validates the configured county polygon, derives bounds from every ring of every polygon, and inserts a dark red outline with white casing in the shared map. Its fetch lifetime is independent of view cancellation. All built-in overlays use `addViewLayer` to place their layers below the persistent outline; view cleanup must never remove the county source or layers. Style changes restore the county geometry. The map uses the county bounds for first display, every view change and reset; the camera fits the whole county with 5% per-axis padding within the unobstructed viewport where possible. An intentional user zoom or incident fly-to suspends overview fitting during resize until the next reset/view selection. County failures show a separate map notice and use the configured center and zoom. The default geometry source is the NWS county zone; `county_boundary_url` allows a local approved GeoJSON override. This applies to the main shared map, not external embedded maps.
+
 ## Navigation vs layers
 
 Every primary toolbar button selects a view; they are not independent overlay switches. There are 13 primary views and a Road Temperatures subview under Road Closures. The Road Closures label opens the closure view, and its adjacent arrow opens an ordinary keyboard-accessible submenu. Selecting a subview highlights its parent.
@@ -32,7 +36,7 @@ document.addEventListener('ens:ready', ({detail: {display}}) => {
 });
 ```
 
-The context includes `id`, `definition`, `signal`, `content` (the selected view's panel), `root`, and `mapReady` (resolves to the shared map or null). The guarded methods `setStatus(message)`, `showDetail(title, fields)`, `enableStatusFilter()`, and `registerTool(id, handler)` ignore aborted views. Detail fields are arrays of [label, value], rendered as text. Use the signal to stop any direct DOM or Mapbox writes after switching; async activation must settle when aborted. All view-specific data and resources belong to its adapter; shared map camera can be configured on activation, and reset restores the installation defaults.
+The context includes `id`, `definition`, `signal`, `content` (the selected view's panel), `root`, and `mapReady` (resolves to the shared map or null). The guarded methods `setStatus(message)`, `showDetail(title, fields)`, `enableStatusFilter()`, and `registerTool(id, handler)` ignore aborted views. Detail fields are arrays of [label, value], rendered as text. Use the signal to stop any direct DOM or Mapbox writes after switching; async activation must settle when aborted. All view-specific data and resources belong to its adapter; the shared county overview is established by the frame before each view activation; reset restores the county overview.
 
 The display exposes `registerView`, `selectView`, `registerTool` (global tools), `showDetail`, `setStatus`, `map`, and `mapReady`. It emits `ens:ready`, `ens:map-ready`, `ens:view-change`, and `ens:filter` (detail.view and detail.status). The former toolbar-oriented registerLayer API has been replaced by view-specific adapter ownership; overlays are now implemented within the selected view.
 

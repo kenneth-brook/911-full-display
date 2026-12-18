@@ -1,6 +1,6 @@
 # 911 Full Display
 
-Version 0.2.0-providers. Portable PHP / vanilla JavaScript display for 911 ENS, inspired by Event Forge. The existing Node backend and site-wide counters are not replaced.
+Version 0.2.1-county-overview. Portable PHP / vanilla JavaScript display for 911 ENS, inspired by Event Forge. The existing Node backend and site-wide counters are not replaced.
 
 ## Try the frame
 
@@ -27,6 +27,12 @@ ens_render_display([
 ```
 
 Use only a URL-restricted public Mapbox token; never supply a secret token. Override the center/zoom per installation. If installed under a subdirectory, adjust asset_base. Mapbox GL JS v3.9.0 is loaded from Mapbox's CDN only when a token is supplied. CSP must allow the relevant Mapbox resources and workers.
+
+## Shared county overview
+
+The main map owns one persistent county outline across all views. By default it loads the NWS county-zone polygon using the configured `county_code` (Hamilton County defaults to TNC065). You can optionally set `county_boundary_url` to an agency-approved local GeoJSON Polygon, MultiPolygon, Feature or FeatureCollection in `ens/config/local.php` or the embedded renderer options.
+
+The full county is fitted on initial load, view selection, and Reset map. The camera targets 90% of the usable map's limiting dimension (5% padding on each side), taking sidebar overlap into account when space permits. Shapes retain their proportions, so 90% of both axes or surface area is not guaranteed. Overview resizing refits the county; deliberate zoom/incident focus remains usable. All built-in view layers are inserted below the outline. If the boundary is unavailable, a separate map notice is displayed and the configured center/zoom is retained as fallback.
 
 ## Connect existing data providers
 

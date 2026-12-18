@@ -31,6 +31,7 @@ ens_render_display([
     'center' => $local['center'] ?? [-85.239854,35.088743],
     'zoom' => $local['zoom'] ?? 11,
     'county_code' => $local['county_code'] ?? 'TNC065',
+    'county_boundary_url' => $local['county_boundary_url'] ?? null,
     'timezone' => $local['timezone'] ?? 'America/New_York',
     'evacuation_url' => $local['evacuation_url'] ?? null,
 ]);

@@ -34,6 +34,7 @@ function ens_render_display(array $options = []): void
         'initialView' => $initialView,
         'incidentUrl' => $base . '/api/incidents.php',
         'countyCode' => $options['county_code'] ?? 'TNC065',
+        'countyBoundaryUrl' => $options['county_boundary_url'] ?? null,
         'timeZone' => $options['timezone'] ?? 'America/New_York',
         'evacuationUrl' => $options['evacuation_url'] ?? ($base . '/data/routs2.geojson'),
     ];
@@ -97,6 +98,7 @@ function ens_render_display(array $options = []): void
             <div class="ens-map-area">
                 <div class="ens-map" data-map role="region" aria-label="Emergency information map"></div>
                 <div class="ens-map-notice" data-map-notice role="status">Initializing map…</div>
+                <div class="ens-county-notice" data-county-notice role="status" hidden></div>
                 <button class="ens-reset" type="button" data-reset disabled>Reset map</button>
                 <aside class="ens-drawer ens-tool-drawer" id="<?= $e($id) ?>-tools" data-tool-panel hidden aria-label="Display tool">
                     <button type="button" class="ens-close" data-close-tool>× Close</button>

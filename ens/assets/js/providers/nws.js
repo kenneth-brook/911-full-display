@@ -17,12 +17,7 @@ export function createNwsProvider(zone, center) {
       const data=await fetchJson(url.href,signal);
       if(!Array.isArray(data?.properties?.periods)||!data.properties.periods.length)throw new Error('NWS forecast unavailable');
       return {periods:data.properties.periods,retrievedAt:new Date().toISOString()};
-    },300000),
-    boundary: cachedProvider(async signal => {
-      const data=await fetchJson(NWS+'/zones/county/'+county,signal);
-      if(!['Polygon','MultiPolygon'].includes(data?.geometry?.type))throw new Error('Invalid county boundary');
-      return {type:'FeatureCollection',features:[{type:'Feature',geometry:data.geometry,properties:{}}]};
-    },3600000)
+    },300000)
   };
 }
 export function selectAlerts(features, view) {

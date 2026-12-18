@@ -7,6 +7,7 @@ return [
     'incident_feed_enabled' => false,
     'calls_frontend_auth' => '', // Existing Node frontend auth value; server-only.
     'county_code' => 'TNC065',
+    // Optional: 'county_boundary_url' => '/911-full-display/ens/data/county.geojson',
     'timezone' => 'America/New_York',
     // Optional: 'evacuation_url' => '/911-full-display/ens/data/routs2.geojson',
 

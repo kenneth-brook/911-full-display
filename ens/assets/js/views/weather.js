@@ -5,7 +5,7 @@ import {formatTime} from '../providers/incidents.js';
 
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 export function weatherView(provider,timeZone) {
-  let layer,boundary,map;
+  let layer,map;
   return {
     activate(context) {
       const {content,signal,id}=context;
@@ -60,10 +60,9 @@ export function weatherView(provider,timeZone) {
         if(!map)status.push('Map not available yet');
         context.setStatus(status.join(' · '));
       }
-      context.mapReady.then(async m=>{
+      context.mapReady.then(m=>{
         if(signal.aborted||!m)return;map=m;
-        try{render();const data=await provider.boundary(signal);if(!signal.aborted)boundary=createMapFeatures(m,'ens-county',data,{color:'#b42525',outlineOnly:true});}
-        catch{if(!signal.aborted)console.warn('ENS county boundary unavailable');}
+        try{render();}catch{if(!signal.aborted)context.setStatus('Weather data available; map rendering failed.');}
       });
       poll(context,async()=>{
         const result=await Promise.allSettled([provider.alerts(signal),...(id==='weather'?[provider.forecast(signal)]:[])]);
@@ -73,6 +72,6 @@ export function weatherView(provider,timeZone) {
         render();
       },120000);
     },
-    deactivate(){layer?.remove();boundary?.remove();layer=null;boundary=null;map=null;}
+    deactivate(){layer?.remove();layer=null;map=null;}
   };
 }

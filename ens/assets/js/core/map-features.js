@@ -1,8 +1,9 @@
+import {addViewLayer} from './county-boundary.js';
 /** View-owned GeoJSON sources/layers and click listeners, cleaned in reverse order. */
 export function createMapFeatures(map, prefix, data, {cluster=false, onSelect, outlineOnly=false, color='#d96c00'}={}) {
   const names = [], listeners = [];
   const sourceId = prefix + '-source';
-  const add = layer => { map.addLayer(layer); names.push(layer.id); };
+  const add = layer => { addViewLayer(map,layer); names.push(layer.id); };
   const listen = (event, layer, handler) => { map.on(event,layer,handler); listeners.push([event,layer,handler]); };
   const remove = () => {
     for (const [event,layer,handler] of listeners.splice(0)) map.off(event,layer,handler);

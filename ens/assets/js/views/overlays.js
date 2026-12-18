@@ -1,3 +1,4 @@
+import {addViewLayer} from '../core/county-boundary.js';
 import {poll,fetchJson} from '../providers/http.js';
 import {loadRadar} from '../providers/radar.js';
 import {createMapFeatures} from '../core/map-features.js';
@@ -21,7 +22,7 @@ export function precipitationView(timeZone) {
           const frame=await loadRadar(context.signal);if(context.signal.aborted)return;
           if(lastTime!==frame.time){
             remove();map.addSource(sourceId,{type:'raster',tiles:[frame.tiles],tileSize:256,maxzoom:7,attribution:'Weather radar © RainViewer'});
-            map.addLayer({id:layerId,type:'raster',source:sourceId,paint:{'raster-opacity':0.7}});
+            addViewLayer(map,{id:layerId,type:'raster',source:sourceId,paint:{'raster-opacity':0.7}});
             lastTime=frame.time;
           }
           p.textContent='Radar source: RainViewer. Image time '+formatTime(frame.time*1000,timeZone)+'. Radar coverage and resolution depend on the provider.';
@@ -32,7 +33,7 @@ export function precipitationView(timeZone) {
     deactivate(){remove();map=null;lastTime=null;}
   };
 }
-export function evacuationView(url,center,zoom) {
+export function evacuationView(url) {
   let layer;
   return {
     activate(context){
@@ -44,7 +45,6 @@ export function evacuationView(url,center,zoom) {
           if(data?.type!=='FeatureCollection'||!Array.isArray(data.features)||!data.features.every(f=>['LineString','MultiLineString'].includes(f?.geometry?.type)))throw new Error('Invalid evacuation route GeoJSON');
           if(!data.features.length)throw new Error('No route features supplied');
           if(!map){p.textContent='Route data retrieved, but map unavailable.';context.setStatus('Map unavailable. Evacuation routes not displayed.');return;}
-          map.stop();map.jumpTo({center,zoom,pitch:0,bearing:0});
           layer=createMapFeatures(map,'ens-evac',data,{color:'#f59b13'});
           p.textContent='Configured evacuation routes. Follow current instructions from local emergency management.';
           context.setStatus('Evacuation route file loaded. Route conditions and activation are not verified by this display.');

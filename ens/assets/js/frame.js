@@ -1,3 +1,4 @@
+import { createCountyBoundary } from './core/county-boundary.js';
 import { registerBuiltInViews } from './views/register.js';
 import { ViewManager } from './core/view-manager.js';
 import { renderViewContent } from './core/view-content.js';
@@ -57,7 +58,10 @@ class EnsDisplay {
       map.addControl(new gl.NavigationControl(), 'top-right');
       map.addControl(new gl.FullscreenControl({container: this.find('.ens-map-area')}), 'top-right');
       if (typeof ResizeObserver !== 'undefined') {
-        this.resizeObserver = new ResizeObserver(() => map.resize());
+        this.resizeObserver = new ResizeObserver(() => {
+          if (this.countyBoundary) this.countyBoundary.resize();
+          else map.resize();
+        });
         this.resizeObserver.observe(this.find('[data-map]'));
       }
       const loaded = await new Promise(resolve => {
@@ -70,6 +74,14 @@ class EnsDisplay {
         throw new Error('Map load timed out');
       }
       notice.hidden = true;
+      this.countyBoundary = createCountyBoundary(map,this.config,{
+        getOcclusion:()=>this.mapOcclusion(),
+        onStatus:message=>{
+          const status=this.find('[data-county-notice]');
+          status.textContent=message;
+          status.hidden=!message;
+        }
+      });
       this.find('[data-reset]').disabled = false;
       this.emit('map-ready', {map});
       return map;
@@ -97,7 +109,7 @@ class EnsDisplay {
       if (button.hasAttribute('data-close-tool')) this.closeTool(true);
       if (button.hasAttribute('data-close-detail')) this.closeDetail();
       if (button.hasAttribute('data-reset') && this.map) {
-        this.map.flyTo({center:this.config.center, zoom:this.config.zoom, pitch:0, bearing:0});
+        this.countyBoundary?.reset();
       }
     });
     this.root.addEventListener('change', event => {
@@ -108,6 +120,20 @@ class EnsDisplay {
     this.root.addEventListener('keydown', event => {
       if (event.key === 'Escape') { this.closeMenus(true); this.closeTool(true); this.closeDetail(); }
     });
+  }
+  mapOcclusion() {
+    const viewport=this.find('[data-map]').getBoundingClientRect();
+    const result={left:0,right:0,top:0,bottom:0};
+    for(const [selector,side] of [['[data-tool-panel]','left'],['[data-detail-panel]','right']]){
+      const drawer=this.find(selector);
+      if(drawer.hidden)continue;
+      const rect=drawer.getBoundingClientRect();
+      // At mobile widths drawers span the map bottom rather than its sides.
+      if(rect.width>=viewport.width*0.85)result.bottom=Math.max(result.bottom,Math.max(0,viewport.bottom-rect.top));
+      else if(side==='left')result.left=Math.max(result.left,Math.max(0,rect.right-viewport.left));
+      else result.right=Math.max(result.right,Math.max(0,viewport.right-rect.left));
+    }
+    return result;
   }
   registerView(id, adapter) { this.views.register(id, adapter); }
   selectView(id, options) { return this.views.select(id, options); }
@@ -131,6 +157,7 @@ class EnsDisplay {
     this.closeMenus();
     this.closeTool();
     this.closeDetail();
+    this.countyBoundary?.reset();
     this.viewTools = new Map();
     this.root.dataset.activeView = id;
     this.find('[data-view-title]').textContent = definition.label;
@@ -174,6 +201,7 @@ class EnsDisplay {
     this.find('[data-tool-title]').textContent = button.lastElementChild.textContent;
     content.replaceChildren();
     panel.hidden = false;
+    this.countyBoundary?.refit();
     const handler = this.viewTools.get(id) || this.tools.get(id);
     if (handler) { handler(content, this); return; }
     const message = document.createElement('p');
@@ -205,6 +233,7 @@ class EnsDisplay {
       if (restoreFocus) this.activeTool.focus();
     }
     this.activeTool = null;
+    this.countyBoundary?.refit();
   }
   showDetail(title, fields) {
     this.find('[data-detail-title]').textContent = title;
@@ -216,8 +245,9 @@ class EnsDisplay {
       content.append(dt,dd);
     }
     this.find('[data-detail-panel]').hidden = false;
+    this.countyBoundary?.refit();
   }
-  closeDetail() { this.find('[data-detail-panel]').hidden = true; }
+  closeDetail() { this.find('[data-detail-panel]').hidden = true; this.countyBoundary?.refit(); }
 }
 for (const root of document.querySelectorAll('.ens-display[data-config]')) {
   if (!root.ensDisplay) {
